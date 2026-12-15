@@ -1,0 +1,15 @@
+# Datadog Agent OpenMetrics check for the Redpanda time-lag exporter.
+# Copy to conf.d/openmetrics.d/conf.yaml (or use Autodiscovery annotations in Kubernetes).
+#
+# With `namespace: redpanda_timelag`, metrics appear in Datadog prefixed by the
+# namespace, e.g. redpanda_timelag.redpanda_consumer_group_lag_seconds_max.
+init_config:
+
+instances:
+  - openmetrics_endpoint: http://timelag-exporter:9308/metrics
+    namespace: redpanda_timelag
+    metrics:
+      - redpanda_consumer_group_.*
+      - timelag_.*
+    # Match the exporter's sample_interval_seconds (default 15 s).
+    min_collection_interval: 15

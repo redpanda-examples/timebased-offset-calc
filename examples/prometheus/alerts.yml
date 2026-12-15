@@ -1,0 +1,30 @@
+# Alert rules for the demo: the two monitors suggested in the README.
+# The SLO threshold is 60 s here so the demo consumer's 90 s pause fires it.
+groups:
+  - name: redpanda-timelag
+    rules:
+      - alert: ConsumerGroupLagSLO
+        # Oldest unconsumed message older than the SLO, for 3 consecutive intervals (3 x 5 s).
+        expr: redpanda_consumer_group_lag_seconds_max > 60
+        for: 15s
+        labels:
+          severity: page
+        annotations:
+          summary: "Consumer group {{ $labels.group }} is {{ $value | humanizeDuration }} behind"
+          description: "redpanda_consumer_group_lag_seconds_max has been above 60 s for 15 s."
+
+      - alert: ConsumerGroupCommittedAheadOfLog
+        # Committed offset past the end of the log (e.g. topic recreated): the consumer is stuck.
+        expr: max by (group, topic) (redpanda_consumer_group_committed_ahead_of_log) == 1
+        labels:
+          severity: page
+        annotations:
+          summary: "Consumer group {{ $labels.group }} has a committed offset past the end of {{ $labels.topic }}"
+
+      - alert: TimelagExporterDown
+        expr: up{job="timelag-exporter"} == 0
+        for: 30s
+        labels:
+          severity: warning
+        annotations:
+          summary: "The time-lag exporter is not being scraped"

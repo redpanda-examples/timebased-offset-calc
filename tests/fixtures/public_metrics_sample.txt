@@ -1,0 +1,49 @@
+# HELP redpanda_application_build Redpanda build information
+# TYPE redpanda_application_build gauge
+redpanda_application_build{redpanda_revision="c7962c091d86f51435f38ef443173344c4e94287",redpanda_version="v26.1.8"} 1.000000
+# HELP redpanda_kafka_consumer_group_committed_offset Consumer group committed offset
+# TYPE redpanda_kafka_consumer_group_committed_offset gauge
+redpanda_kafka_consumer_group_committed_offset{redpanda_group="timelag-fixture-caughtup",redpanda_partition="0",redpanda_topic="timelag-fixture-events",shard="9"} 25.000000
+redpanda_kafka_consumer_group_committed_offset{redpanda_group="timelag-fixture-lagging",redpanda_partition="0",redpanda_topic="timelag-fixture-orders",shard="9"} 40.000000
+redpanda_kafka_consumer_group_committed_offset{redpanda_group="timelag-fixture-lagging",redpanda_partition="1",redpanda_topic="timelag-fixture-orders",shard="9"} 20.000000
+redpanda_kafka_consumer_group_committed_offset{redpanda_group="timelag-fixture-active",redpanda_partition="0",redpanda_topic="timelag-fixture-events",shard="11"} 25.000000
+# HELP redpanda_kafka_consumer_group_consumers Number of consumers in a group
+# TYPE redpanda_kafka_consumer_group_consumers gauge
+redpanda_kafka_consumer_group_consumers{redpanda_group="timelag-fixture-caughtup",shard="9"} 0.000000
+redpanda_kafka_consumer_group_consumers{redpanda_group="timelag-fixture-lagging",shard="9"} 0.000000
+redpanda_kafka_consumer_group_consumers{redpanda_group="timelag-fixture-active",shard="11"} 1.000000
+# HELP redpanda_kafka_max_offset Latest readable offset of the partition (i.e. high watermark)
+# TYPE redpanda_kafka_max_offset gauge
+redpanda_kafka_max_offset{redpanda_namespace="kafka",redpanda_partition="2",redpanda_topic="timelag-fixture-orders"} 60.000000
+redpanda_kafka_max_offset{redpanda_namespace="kafka",redpanda_partition="0",redpanda_topic="timelag-fixture-orders"} 40.000000
+redpanda_kafka_max_offset{redpanda_namespace="kafka",redpanda_partition="0",redpanda_topic="timelag-fixture-events"} 25.000000
+redpanda_kafka_max_offset{redpanda_namespace="kafka",redpanda_partition="1",redpanda_topic="timelag-fixture-orders"} 50.000000
+redpanda_kafka_max_offset{redpanda_namespace="kafka_internal",redpanda_partition="0",redpanda_topic="id_allocator"} 33.000000
+redpanda_kafka_max_offset{redpanda_namespace="redpanda",redpanda_partition="0",redpanda_topic="controller"} 3179.000000
+# HELP redpanda_rest_proxy_request_latency_seconds Internal latency of request for rest_proxy
+# TYPE redpanda_rest_proxy_request_latency_seconds histogram
+redpanda_rest_proxy_request_latency_seconds_sum{} 0
+redpanda_rest_proxy_request_latency_seconds_count{} 0
+redpanda_rest_proxy_request_latency_seconds_bucket{le="0.000255"} 0
+redpanda_rest_proxy_request_latency_seconds_bucket{le="0.000511"} 0
+redpanda_rest_proxy_request_latency_seconds_bucket{le="0.001023"} 0
+redpanda_rest_proxy_request_latency_seconds_bucket{le="0.002047"} 0
+redpanda_rest_proxy_request_latency_seconds_bucket{le="0.004095"} 0
+redpanda_rest_proxy_request_latency_seconds_bucket{le="0.008191"} 0
+redpanda_rest_proxy_request_latency_seconds_bucket{le="0.016383"} 0
+redpanda_rest_proxy_request_latency_seconds_bucket{le="0.032767"} 0
+redpanda_rest_proxy_request_latency_seconds_bucket{le="0.065535"} 0
+redpanda_rest_proxy_request_latency_seconds_bucket{le="0.131071"} 0
+redpanda_rest_proxy_request_latency_seconds_bucket{le="0.262143"} 0
+redpanda_rest_proxy_request_latency_seconds_bucket{le="0.524287"} 0
+redpanda_rest_proxy_request_latency_seconds_bucket{le="1.048575"} 0
+redpanda_rest_proxy_request_latency_seconds_bucket{le="2.097151"} 0
+redpanda_rest_proxy_request_latency_seconds_bucket{le="4.194303"} 0
+redpanda_rest_proxy_request_latency_seconds_bucket{le="8.388607"} 0
+redpanda_rest_proxy_request_latency_seconds_bucket{le="16.777215"} 0
+redpanda_rest_proxy_request_latency_seconds_bucket{le="33.554431"} 0
+redpanda_rest_proxy_request_latency_seconds_bucket{le="+Inf"} 0
+# HELP redpanda_rpc_request_errors_total Number of rpc errors
+# TYPE redpanda_rpc_request_errors_total counter
+redpanda_rpc_request_errors_total{redpanda_server="kafka"} 0
+redpanda_rpc_request_errors_total{redpanda_server="internal"} 0

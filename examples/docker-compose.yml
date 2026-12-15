@@ -1,0 +1,113 @@
+# Local demo: a single-node Redpanda + the time-lag exporter, optionally with a demo
+# workload and Prometheus + Grafana.
+#
+#   docker compose -f examples/docker-compose.yml up -d --build                     # Redpanda + exporter
+#   docker compose -f examples/docker-compose.yml --profile demo up -d --build      # + workload, Prometheus, Grafana
+#   docker compose -f examples/docker-compose.yml --profile monitoring up -d --build  # + Prometheus, Grafana only
+#   docker compose -f examples/docker-compose.yml --profile demo down -v
+#
+#   Exporter:   http://localhost:9308/metrics   (EXPORTER_PORT)
+#   Prometheus: http://localhost:9090           (PROMETHEUS_PORT; alerts at /alerts)
+#   Grafana:    http://localhost:3000           (GRAFANA_PORT; dashboard opens without login)
+#
+# Redpanda's own ports are not published, so this can run next to an existing local
+# Redpanda. Use `docker compose exec redpanda rpk ...` for rpk.
+
+name: timelag-demo
+
+services:
+  redpanda:
+    image: docker.redpanda.com/redpandadata/redpanda:v26.2.8
+    command:
+      - redpanda
+      - start
+      - --mode=dev-container
+      - --smp=1
+      - --kafka-addr=internal://0.0.0.0:9092
+      - --advertise-kafka-addr=internal://redpanda:9092
+      # Workaround for ext4 on Linux 7.3.x: O_DIRECT AIO reads with RWF_NOWAIT complete
+      # with EOPNOTSUPP there, and Redpanda then hangs (produce and consumer groups never
+      # work). Disabling NOWAIT avoids it at a small latency cost; remove once fixed.
+      - --linux-aio-nowait=0
+    volumes:
+      - ./redpanda.bootstrap.yaml:/etc/redpanda/.bootstrap.yaml:ro
+      # Named volume, so the data survives `docker compose restart` (removed by `down -v`).
+      - redpanda-data:/var/lib/redpanda/data
+    healthcheck:
+      test: ["CMD", "rpk", "cluster", "health", "--exit-when-healthy"]
+      interval: 5s
+      timeout: 10s
+      retries: 30
+
+  exporter:
+    build: ..
+    image: timelag-exporter:dev
+    depends_on:
+      redpanda:
+        condition: service_healthy
+    environment:
+      TIMELAG_METRICS_SOURCE__URLS: '["http://redpanda:9644/public_metrics"]'
+      TIMELAG_KAFKA_SOURCE__BOOTSTRAP_SERVERS: redpanda:9092
+      # Short interval/window so the demo shows movement quickly; use the defaults
+      # (15 s / 6 h) or your scrape interval in real deployments.
+      TIMELAG_SAMPLE_INTERVAL_SECONDS: "5"
+      TIMELAG_HISTORY_WINDOW_SECONDS: "3600"
+      TIMELAG_EXACT_MODE: "true"
+      TIMELAG_EXACT_TIMEOUT_SECONDS: "2"
+    ports:
+      - "${EXPORTER_PORT:-9308}:9308"
+
+  load:
+    profiles: ["demo"]
+    image: timelag-exporter:dev
+    pull_policy: never        # built by the exporter service; never pulled from a registry
+    healthcheck:
+      disable: true           # the image's check polls the exporter's /healthz, which this doesn't serve
+    depends_on:
+      redpanda:
+        condition: service_healthy
+    entrypoint: ["python", "/demo/demo_load.py"]
+    command:
+      - --bootstrap=redpanda:9092
+      - --topic=orders
+      - --group=orders-service
+      - --rate=20
+      - --run=40
+      - --pause=90
+    volumes:
+      - ./demo_load.py:/demo/demo_load.py:ro
+
+  prometheus:
+    profiles: ["demo", "monitoring"]
+    image: prom/prometheus:v3.17.0
+    depends_on: [exporter]
+    command:
+      - --config.file=/etc/prometheus/prometheus.yml
+      - --storage.tsdb.retention.time=1d
+    volumes:
+      - ./prometheus/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+      - ./prometheus/alerts.yml:/etc/prometheus/alerts.yml:ro
+    ports:
+      - "${PROMETHEUS_PORT:-9090}:9090"
+
+  grafana:
+    profiles: ["demo", "monitoring"]
+    image: grafana/grafana:13.4.0
+    depends_on: [prometheus]
+    environment:
+      # Demo only: the dashboard opens without login (read-only); admin/admin to edit.
+      GF_AUTH_ANONYMOUS_ENABLED: "true"
+      GF_AUTH_ANONYMOUS_ORG_ROLE: Viewer
+      GF_DASHBOARDS_DEFAULT_HOME_DASHBOARD_PATH: /var/lib/grafana/dashboards/redpanda-timelag.json
+      GF_ANALYTICS_REPORTING_ENABLED: "false"
+      GF_ANALYTICS_CHECK_FOR_UPDATES: "false"
+      GF_ANALYTICS_CHECK_FOR_PLUGIN_UPDATES: "false"
+      GF_NEWS_NEWS_FEED_ENABLED: "false"
+    volumes:
+      - ./grafana/provisioning:/etc/grafana/provisioning:ro
+      - ./grafana/dashboards:/var/lib/grafana/dashboards:ro
+    ports:
+      - "${GRAFANA_PORT:-3000}:3000"
+
+volumes:
+  redpanda-data:
