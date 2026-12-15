@@ -1,0 +1,46 @@
+# Redpanda time-based consumer lag exporter: example configuration.
+#
+# Every key can be overridden with an environment variable:
+#   TIMELAG_<KEY>                     top-level key, e.g. TIMELAG_SAMPLE_INTERVAL_SECONDS=30
+#   TIMELAG_<SECTION>__<KEY>          nested key, e.g. TIMELAG_METRICS_SOURCE__TIMEOUT_SECONDS=5
+#   lists as YAML/JSON, e.g. TIMELAG_METRICS_SOURCE__URLS='["http://rp-0:9644/public_metrics"]'
+#
+# Secrets are read ONLY from the environment and are rejected in this file:
+#   TIMELAG_METRICS_BEARER_TOKEN                       (metrics_source.auth.type: bearer)
+#   TIMELAG_METRICS_USERNAME / TIMELAG_METRICS_PASSWORD (metrics_source.auth.type: basic)
+#   TIMELAG_KAFKA_USERNAME / TIMELAG_KAFKA_PASSWORD     (kafka_source.sasl_mechanism set)
+
+source: metrics                 # metrics | kafka
+sample_interval_seconds: 15     # match the Prometheus/Datadog scrape interval
+history_window_seconds: 21600   # 6h; must exceed the worst expected lag
+listen_port: 9308
+skip_inactive_groups: true
+# Regexes must match the whole name (like Prometheus): use "orders.*" for a prefix.
+group_include_regex: ".*"
+group_exclude_regex: "^(timelag-exporter-.*)$"
+topic_include_regex: ".*"
+
+metrics_source:
+  urls: ["http://redpanda-0:9644/public_metrics"]
+  auth: { type: none }          # none | bearer | basic
+  tls: { ca_file: null, insecure_skip_verify: false }
+  timeout_seconds: 10
+
+kafka_source:
+  bootstrap_servers: "redpanda-0:9092"
+  security_protocol: PLAINTEXT  # PLAINTEXT | SSL | SASL_SSL
+  sasl_mechanism: null          # SCRAM-SHA-256 | SCRAM-SHA-512 (requires SASL_SSL)
+  tls: { ca_file: null, insecure_skip_verify: false }   # used with SSL / SASL_SSL
+  timeout_seconds: 10
+
+# Exact mode reads the record at each lagging group's committed offset with a
+# dedicated consumer (unique group.id timelag-exporter-<uuid>, assign() only, never
+# commits) and reports redpanda_consumer_group_lag_seconds_exact. It uses the
+# kafka_source connection settings, even with source: metrics. Record timestamps are
+# usually producer CreateTime, so producer clock skew shows up in the exact value.
+exact_mode: false
+exact_max_fetches_per_cycle: 200
+exact_timeout_seconds: 5        # per cycle; must be < sample_interval_seconds
+
+log_level: INFO                 # DEBUG | INFO | WARNING | ERROR
+log_format: text                # text | json

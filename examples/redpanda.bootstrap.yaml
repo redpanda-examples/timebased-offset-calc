@@ -1,0 +1,3 @@
+# Cluster config applied on Redpanda's first start (mounted as /etc/redpanda/.bootstrap.yaml).
+# The exporter's `metrics` source needs per-partition consumer group metrics.
+enable_consumer_group_metrics: ["group", "partition", "consumer_lag"]
